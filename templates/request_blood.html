@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Emergency Blood Request – LifeLink{% endblock %}
+
+{% block head %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+
+{% block content %}
+<section class="dashboard-page">
+  <div class="container" style="max-width:760px;">
+    <div class="dash-header" style="margin-bottom:20px;">
+      <div>
+        <h1 class="dash-title">Submit Emergency Blood Request</h1>
+        <p class="dash-sub">Compatible available donors and volunteers will be notified automatically.</p>
+      </div>
+      <a href="tel:108" class="btn btn-primary btn-sm">Call 108 Ambulance</a>
+    </div>
+
+    <div class="section-card">
+      <form method="POST" action="{{ url_for('request_blood') }}" class="form-grid">
+        <div class="form-grid form-grid-2">
+          <div class="form-group">
+            <label for="reqBlood">Blood Group Needed</label>
+            <select id="reqBlood" name="blood_group" class="form-control" required>
+              <option value="">Select blood group</option>
+              {% for bg in blood_groups %}
+                <option value="{{ bg }}" {% if form_data.get('blood_group') == bg %}selected{% endif %}>{{ bg }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="reqUnits">Units Required</label>
+            <input id="reqUnits" name="units" type="number" min="1" max="10" class="form-control" value="{{ form_data.get('units', '1') }}" required>
+          </div>
+        </div>
+
+        <div class="form-grid form-grid-2">
+          <div class="form-group">
+            <label for="reqHospital">Hospital Name</label>
+            <input id="reqHospital" name="hospital" type="text" class="form-control" placeholder="e.g. St. John's Medical College Hospital" value="{{ form_data.get('hospital', '') }}" required>
+          </div>
+          <div class="form-group">
+            <label for="reqUrgency">Urgency Level</label>
+            <select id="reqUrgency" name="urgency" class="form-control" required>
+              <option value="Critical" {% if form_data.get('urgency') == 'Critical' %}selected{% endif %}>Critical (Immediate)</option>
+              <option value="High" {% if form_data.get('urgency', 'High') == 'High' %}selected{% endif %}>High (Within 12 hours)</option>
+              <option value="Normal" {% if form_data.get('urgency') == 'Normal' %}selected{% endif %}>Normal (Scheduled)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Location with explicit GPS consent + manual fallback -->
+        <div class="form-group">
+          <label for="reqArea">Location / Area (Manual Entry or GPS)</label>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <input id="reqArea" name="area" type="text" class="form-control" style="flex:1; min-width:220px;" placeholder="e.g. Koramangala, Indiranagar" value="{{ form_data.get('area', user['area']) }}" required>
+            <button id="btnUseGps" type="button" class="btn btn-outline">Use My GPS Location</button>
+          </div>
+          <input id="reqLatitude" name="latitude" type="hidden" value="{{ form_data.get('latitude', '') }}">
+          <input id="reqLongitude" name="longitude" type="hidden" value="{{ form_data.get('longitude', '') }}">
+          <div id="gpsStatus" style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">
+            Your location is only used with your consent. You can always type your area manually.
+          </div>
+          <div id="reqMapPreview" class="map-preview hidden"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="reqPhone">Contact Phone Number (hidden until accepted)</label>
+          <input id="reqPhone" name="contact_phone" type="tel" class="form-control" placeholder="10-digit mobile number" value="{{ form_data.get('contact_phone', user['phone']) }}" required>
+        </div>
+
+        <div class="form-group">
+          <label for="reqNotes">Additional Notes (Ward, Bystander Info, etc.)</label>
+          <textarea id="reqNotes" name="notes" class="form-control" placeholder="e.g. Ward 3B, bystander available at blood bank desk.">{{ form_data.get('notes', '') }}</textarea>
+        </div>
+
+        <div class="notice-box">
+          Your phone number stays <strong>hidden</strong> on public pages and is revealed only to donors or volunteers who accept this request.
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block">Post Emergency Request &amp; Notify Donors</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- Explicit Location Consent Modal -->
+<div id="consentModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+  <div class="modal-card">
+    <h3 id="consentTitle">Allow Location Access?</h3>
+    <p>
+      LifeLink would like to access your current GPS location once to pin this emergency request on the map for nearby donors and volunteers. We never track you in the background, and you can enter the area manually instead.
+    </p>
+    <div class="modal-actions">
+      <button id="btnDenyLocation" type="button" class="btn btn-outline">Enter Manually</button>
+      <button id="btnAllowLocation" type="button" class="btn btn-green">Allow Location</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% endblock %}

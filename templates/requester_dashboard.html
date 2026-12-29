@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Requester Dashboard – LifeLink{% endblock %}
+
+{% block content %}
+<section class="dashboard-page">
+  <div class="container">
+    <div class="dash-header">
+      <div>
+        <h1 class="dash-title">Welcome, {{ user['full_name'] }}</h1>
+        <p class="dash-sub">Track your blood requests and connect with donors &amp; volunteers who accept them.</p>
+      </div>
+      <div class="dash-actions">
+        <a href="{{ url_for('find_donors') }}" class="btn btn-outline">Find Donors</a>
+        <a href="{{ url_for('request_blood') }}" class="btn btn-primary">+ New Emergency Request</a>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h2>My Submitted Requests <span class="badge badge-normal">{{ my_requests|length }}</span></h2>
+      {% if my_requests %}
+        <div class="req-list">
+          {% for req in my_requests %}
+            <article class="req-item {% if req['status'] == 'Accepted' %}accepted{% endif %}">
+              <div class="req-card-top">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span class="badge-blood">{{ req['blood_group'] }}</span>
+                  <span class="badge {% if req['urgency'] == 'Critical' %}badge-critical{% elif req['urgency'] == 'High' %}badge-high{% else %}badge-normal{% endif %}">
+                    {{ req['urgency'] }}
+                  </span>
+                  {% if req['is_verified'] %}
+                    <span class="badge badge-verified">Verified</span>
+                  {% endif %}
+                </div>
+                <span class="badge {% if req['status'] == 'Completed' %}badge-completed{% elif req['status'] == 'Accepted' %}badge-accepted{% else %}badge-normal{% endif %}">
+                  {{ req['status'] }}
+                </span>
+              </div>
+
+              <h3 style="margin:0 0 4px; color:var(--navy);">{{ req['hospital'] }}</h3>
+              <p class="req-meta" style="margin-bottom:8px;">
+                {{ req['area'] }} &bull; {{ req['units'] }} unit{{ 's' if req['units'] != 1 else '' }} &bull; Contact: {{ req['contact_phone'] }}
+              </p>
+              {% if req['notes'] %}
+                <p style="margin:0 0 10px; font-size:0.86rem; color:var(--text-muted);">{{ req['notes'] }}</p>
+              {% endif %}
+
+              {% if req['responders'] %}
+                <div style="margin-top:10px;">
+                  <strong style="font-size:0.85rem; color:var(--navy);">Responders who accepted:</strong>
+                  {% for r in req['responders'] %}
+                    <div class="responder-row">
+                      <div>
+                        <strong>{{ r['full_name'] }}</strong>
+                        <span class="badge {% if r['responder_role'] == 'donor' %}badge-critical{% else %}badge-normal{% endif %}" style="margin-left:6px;">
+                          {{ r['responder_role']|title }}{% if r['blood_group'] %} ({{ r['blood_group'] }}){% endif %}
+                        </span>
+                        <div style="font-size:0.8rem; color:var(--text-muted);">
+                          {{ r['area'] }}{% if r['skills'] %} &bull; Skills: {{ r['skills'] }}{% endif %} &bull; Status: {{ r['status'] }}
+                        </div>
+                      </div>
+                      <a href="tel:{{ r['phone'] }}" class="phone-box phone-revealed" style="margin-top:0;">
+                        Call: {{ r['phone'] }}
+                      </a>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+
+              {% if req['status'] != 'Completed' %}
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+                  <form method="POST" action="{{ url_for('requester_complete_request', request_id=req['id']) }}">
+                    <button type="submit" class="btn btn-green btn-sm">Mark Fulfilled</button>
+                  </form>
+                  <form method="POST" action="{{ url_for('requester_delete_request', request_id=req['id']) }}">
+                    <button type="submit" class="btn btn-outline btn-sm">Delete</button>
+                  </form>
+                </div>
+              {% endif %}
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="margin:0; color:var(--text-muted);">You haven't submitted any emergency requests yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

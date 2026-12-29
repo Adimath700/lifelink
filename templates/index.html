@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}LifeLink – Donate Blood, Save Lives{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <span class="hero-pill">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#FFCDD2"><path d="M12 21s-7-4.5-9.5-9C.5 8 3 4 7 4c2.1 0 3.7 1.1 5 2.7C13.3 5.1 14.9 4 17 4c4 0 6.5 4 4.5 8-2.5 4.5-9.5 9-9.5 9z"/></svg>
+        Community Blood &amp; Emergency Response
+      </span>
+      <h1>Every Minute Counts. Connect With Donors &amp; Volunteers Fast.</h1>
+      <p>
+        LifeLink uses accurate red blood cell compatibility to match patients with nearby available donors and trained community volunteers — while keeping phone numbers private until a request is accepted.
+      </p>
+      <div class="hero-buttons">
+        <a href="{{ url_for('find_donors') }}" class="btn btn-primary btn-lg">
+          Find Blood
+        </a>
+        <a href="{{ url_for('auth', mode='register', role='donor') }}" class="btn btn-outline-light btn-lg">
+          Become a Donor
+        </a>
+      </div>
+    </div>
+
+    <aside class="hero-card" aria-label="Emergency Helplines">
+      <div class="hero-emergency-title">Immediate Emergency Numbers</div>
+      <div class="helpline-grid">
+        <a href="tel:112" class="helpline-box">
+          <span class="helpline-num">112</span>
+          <span class="helpline-label">National Emergency</span>
+        </a>
+        <a href="tel:108" class="helpline-box">
+          <span class="helpline-num">108</span>
+          <span class="helpline-label">Ambulance</span>
+        </a>
+      </div>
+      <p style="margin:14px 0 0; font-size:0.82rem; color:rgba(255,255,255,0.85);">
+        In life-threatening emergencies, always call 112 or 108 first while posting a LifeLink request.
+      </p>
+    </aside>
+  </div>
+</section>
+
+<!-- Live counts fetched directly from SQLite -->
+<section class="stats-strip">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value green">{{ stats.available_donors }}</div>
+        <div class="stat-label">Available Donors</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.active_volunteers }}</div>
+        <div class="stat-label">Active Volunteers</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value red">{{ stats.open_requests }}</div>
+        <div class="stat-label">Active Requests</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.fulfilled_requests }}</div>
+        <div class="stat-label">Requests Fulfilled</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <h2>How LifeLink Works</h2>
+      <p>Three simple, privacy-first steps designed for real emergencies.</p>
+    </div>
+    <div class="grid-3">
+      <article class="card step-card">
+        <div class="step-num">1</div>
+        <h3>Register &amp; Set Availability</h3>
+        <p>Join as a Donor, Volunteer, or Requester. Donor eligibility checks age (18–65) and weight (≥45 kg), with automatic 90/120-day cooldown tracking.</p>
+      </article>
+      <article class="card step-card">
+        <div class="step-num">2</div>
+        <h3>Smart Compatibility Matching</h3>
+        <p>Requests automatically alert compatible available donors (O- gives to all, AB+ receives from all) and nearby volunteers for transport or coordination.</p>
+      </article>
+      <article class="card step-card">
+        <div class="step-num">3</div>
+        <h3>Accept Safely &amp; Coordinate</h3>
+        <p>Phone numbers stay hidden on public screens for safety and unlock only when a donor or volunteer accepts the request.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- Live Urgent Requests Preview -->
+<section class="section" style="padding-top:10px;">
+  <div class="container">
+    <div class="section-header">
+      <h2>Active Community Requests</h2>
+      <p>Live requests from the database. Contact numbers remain masked until accepted.</p>
+    </div>
+    {% if urgent_requests %}
+      <div class="grid-3">
+        {% for req in urgent_requests %}
+          <article class="card">
+            <div class="req-card-top">
+              <span class="badge-blood">{{ req['blood_group'] }}</span>
+              <span class="badge {% if req['urgency'] == 'Critical' %}badge-critical{% elif req['urgency'] == 'High' %}badge-high{% else %}badge-normal{% endif %}">
+                {{ req['urgency'] }}
+              </span>
+            </div>
+            <h3>{{ req['hospital'] }}</h3>
+            <p class="req-meta">
+              {{ req['area'] }} &bull; {{ req['units'] }} unit{{ 's' if req['units'] != 1 else '' }} needed
+              {% if req['is_verified'] %}
+                <br><span class="badge badge-verified" style="margin-top:6px;">Verified Request</span>
+              {% endif %}
+            </p>
+            <a href="{{ url_for('auth', mode='login') if not current_user else url_for('dashboard_redirect') }}" class="btn btn-outline btn-sm btn-block">
+              {{ 'Sign in to Respond' if not current_user else 'View on Dashboard' }}
+            </a>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card" style="text-align:center;">
+        <p style="margin:0; color:var(--text-muted);">No open emergency requests right now.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Call to Action Banner -->
+<section class="section" style="padding-top:10px;">
+  <div class="container">
+    <div class="emergency-banner">
+      <div>
+        <h2>Need Blood Urgently?</h2>
+        <p>Post an emergency request in under a minute and alert compatible donors nearby.</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="{{ url_for('request_blood') }}" class="btn btn-outline-light btn-lg">Request Blood Now</a>
+        <a href="{{ url_for('auth', mode='register', role='volunteer') }}" class="btn btn-navy btn-lg">Join as Volunteer</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

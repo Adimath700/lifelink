@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}LifeLink – Community Blood Donor &amp; Emergency Volunteer Network{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('home') }}" class="brand" aria-label="LifeLink Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C12 2 5 10.2 5 15a7 7 0 0 0 14 0c0-4.8-7-13-7-13zm0 18a5 5 0 0 1-5-5c0-2.6 2.8-7 5-9.8 2.2 2.8 5 7.2 5 9.8a5 5 0 0 1-5 5z"/>
+          </svg>
+        </span>
+        <span>
+          LifeLink
+          <span class="brand-sub">Blood &amp; Volunteer Network</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link {% if request.endpoint == 'home' %}active{% endif %}" href="{{ url_for('home') }}">Home</a>
+        <a class="nav-link {% if request.endpoint == 'find_donors' %}active{% endif %}" href="{{ url_for('find_donors') }}">Find Donors</a>
+        <a class="nav-link {% if request.endpoint == 'request_blood' %}active{% endif %}" href="{{ url_for('request_blood') }}">Emergency Request</a>
+        <a class="nav-link {% if request.endpoint == 'about' %}active{% endif %}" href="{{ url_for('about') }}">About &amp; Contact</a>
+        {% if current_user %}
+          <a class="nav-link {% if request.endpoint in ('donor_dashboard','volunteer_dashboard','requester_dashboard','admin_dashboard') %}active{% endif %}" href="{{ url_for('dashboard_redirect') }}">
+            Dashboard
+          </a>
+        {% endif %}
+      </nav>
+
+      <div class="nav-actions">
+        {% if current_user %}
+          <!-- In-app notification bell -->
+          <div class="notif-wrapper">
+            <button id="notifBtn" class="notif-btn" type="button" aria-label="Notifications">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+              {% if unread_notifications > 0 %}
+                <span id="notifBadge" class="notif-badge">{{ unread_notifications }}</span>
+              {% endif %}
+            </button>
+            <div id="notifDropdown" class="notif-dropdown" role="menu">
+              <div class="notif-header">
+                <span>Notifications</span>
+                <button id="markAllReadBtn" type="button">Mark all read</button>
+              </div>
+              {% if recent_notifications %}
+                {% for n in recent_notifications %}
+                  <div class="notif-item {% if not n['is_read'] %}unread{% endif %}">
+                    <strong>{{ n['title'] }}</strong>
+                    <div>{{ n['message'] }}</div>
+                  </div>
+                {% endfor %}
+              {% else %}
+                <div class="notif-empty">No notifications yet.</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm">Logout</a>
+        {% else %}
+          <a href="{{ url_for('auth', mode='login') }}" class="btn btn-outline btn-sm">Login</a>
+          <a href="{{ url_for('auth', mode='register') }}" class="btn btn-primary btn-sm">Join Now</a>
+        {% endif %}
+
+        <button id="menuToggle" class="menu-toggle" type="button" aria-label="Toggle menu">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobileMenu" class="mobile-menu">
+      <a class="nav-link" href="{{ url_for('home') }}">Home</a>
+      <a class="nav-link" href="{{ url_for('find_donors') }}">Find Donors</a>
+      <a class="nav-link" href="{{ url_for('request_blood') }}">Emergency Request</a>
+      <a class="nav-link" href="{{ url_for('about') }}">About &amp; Contact</a>
+      {% if current_user %}
+        <a class="nav-link" href="{{ url_for('dashboard_redirect') }}">My Dashboard ({{ current_user['role']|title }})</a>
+        <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+      {% else %}
+        <a class="nav-link" href="{{ url_for('auth', mode='login') }}">Login</a>
+        <a class="nav-link" href="{{ url_for('auth', mode='register') }}">Register</a>
+      {% endif %}
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container flash-stack" role="status" aria-live="polite">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">
+            <span>{{ message }}</span>
+            <button type="button" class="flash-close" aria-label="Dismiss">&times;</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h4>LifeLink Community Network</h4>
+          <p style="margin:0; font-size:0.9rem; color:rgba(255,255,255,0.78);">
+            Connecting verified blood donors, emergency volunteers, and families in urgent need — fast, private, and free for the community.
+          </p>
+        </div>
+        <div>
+          <h4>Quick Links</h4>
+          <ul class="footer-links">
+            <li><a href="{{ url_for('find_donors') }}">Find Compatible Donors</a></li>
+            <li><a href="{{ url_for('request_blood') }}">Submit Emergency Request</a></li>
+            <li><a href="{{ url_for('auth', mode='register', role='donor') }}">Become a Donor</a></li>
+            <li><a href="{{ url_for('about') }}">About &amp; Contact</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>24/7 Emergency Helplines</h4>
+          <ul class="footer-links">
+            <li><a href="tel:112"><strong>112</strong> — National Emergency</a></li>
+            <li><a href="tel:108"><strong>108</strong> — Free Ambulance Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 LifeLink — College Community Project</span>
+        <span>Final medical eligibility is always decided by the blood bank.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

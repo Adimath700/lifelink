@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} – LifeLink{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width:720px;">
+    <article class="card" style="text-align:center; padding:38px 28px;">
+      <span class="badge badge-available" style="margin-bottom:12px;">{{ role_badge }}</span>
+      <span class="badge badge-normal" style="margin-bottom:12px;">{{ phase_label }}</span>
+      <h1 style="margin:6px 0 12px; color:var(--navy);">{{ page_title }}</h1>
+      <p style="margin:0 0 24px; color:var(--text-muted);">{{ description }}</p>
+      {% if current_user %}
+        <p style="margin:0 0 22px; font-size:0.9rem; color:var(--text);">
+          Signed in as <strong>{{ current_user['full_name'] }}</strong> ({{ current_user['role']|title }})
+          {% if current_user['blood_group'] %} &bull; Blood Group: <strong>{{ current_user['blood_group'] }}</strong>{% endif %}
+        </p>
+      {% endif %}
+      <a href="{{ url_for('home') }}" class="btn btn-navy">Back to Home</a>
+    </article>
+  </div>
+</section>
+{% endblock %}

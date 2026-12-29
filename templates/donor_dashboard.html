@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% block title %}Donor Dashboard – LifeLink{% endblock %}
+
+{% block content %}
+<section class="dashboard-page">
+  <div class="container">
+    <!-- Top Profile Header -->
+    <div class="dash-header">
+      <div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:6px;">
+          <span class="badge-blood">{{ user['blood_group'] }}</span>
+          <span class="badge {% if user['is_available'] %}badge-available{% else %}badge-unavailable{% endif %}">
+            {{ 'Available to Donate' if user['is_available'] else 'Currently Unavailable' }}
+          </span>
+          {% if user['is_verified'] %}
+            <span class="badge badge-verified">Verified Donor</span>
+          {% else %}
+            <span class="badge badge-high">Pending Verification</span>
+          {% endif %}
+        </div>
+        <h1 class="dash-title">Welcome, {{ user['full_name'] }}</h1>
+        <p class="dash-sub">{{ user['area'] }} &bull; {{ user['email'] }} &bull; Age {{ user['age'] }} &bull; {{ user['weight_kg'] }} kg</p>
+      </div>
+
+      <div class="dash-actions">
+        <form method="POST" action="{{ url_for('donor_toggle_availability') }}">
+          <button type="submit" class="btn {% if user['is_available'] %}btn-outline{% else %}btn-green{% endif %}">
+            {{ 'Set Unavailable' if user['is_available'] else 'Set Available' }}
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- KPI Row -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Blood Group</div>
+        <div class="kpi-val red">{{ user['blood_group'] }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Next Eligible Date</div>
+        <div class="kpi-val {% if eligibility.is_eligible_now %}green{% endif %}" style="font-size:1.1rem;">
+          {% if eligibility.is_eligible_now %}
+            Eligible Now
+          {% else %}
+            {{ eligibility.next_date }}
+          {% endif %}
+        </div>
+        <div style="font-size:0.75rem; color:var(--text-muted);">
+          {{ eligibility.interval_days }}-day interval
+          {% if not eligibility.is_eligible_now %} ({{ eligibility.days_remaining }}d left){% endif %}
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Donations</div>
+        <div class="kpi-val">{{ donations|length }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Matching Requests</div>
+        <div class="kpi-val red">{{ matching_requests|length }}</div>
+      </div>
+    </div>
+
+    <div class="notice-box" style="margin-bottom:22px;">
+      Next eligible date uses <strong>90 days for men</strong> and <strong>120 days for women</strong>.
+      <strong>Final eligibility is decided by the blood bank.</strong>
+    </div>
+
+    <div class="dash-grid dash-grid-sidebar">
+      <!-- Left Column: Matching & Accepted Requests -->
+      <div>
+        <!-- Accepted Requests (Phone revealed!) -->
+        {% if accepted_requests %}
+          <div class="section-card">
+            <h2>My Accepted Requests <span class="badge badge-accepted">{{ accepted_requests|length }}</span></h2>
+            <div class="req-list">
+              {% for req in accepted_requests %}
+                <article class="req-item accepted">
+                  <div class="req-card-top">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                      <span class="badge-blood">{{ req['blood_group'] }}</span>
+                      <span class="badge {% if req['urgency'] == 'Critical' %}badge-critical{% elif req['urgency'] == 'High' %}badge-high{% else %}badge-normal{% endif %}">
+                        {{ req['urgency'] }}
+                      </span>
+                    </div>
+                    <span class="badge {% if req['my_response_status'] == 'Completed' %}badge-completed{% else %}badge-accepted{% endif %}">
+                      {{ req['my_response_status'] }}
+                    </span>
+                  </div>
+                  <h3 style="margin:0 0 4px; color:var(--navy);">{{ req['hospital'] }}</h3>
+                  <p class="req-meta" style="margin-bottom:6px;">
+                    {{ req['area'] }} &bull; {{ req['units'] }} unit{{ 's' if req['units'] != 1 else '' }} &bull; Requested by {{ req['requester_name'] }}
+                  </p>
+                  {% if req['notes'] %}
+                    <p style="margin:0 0 8px; font-size:0.86rem; color:var(--text);">{{ req['notes'] }}</p>
+                  {% endif %}
+                  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:8px;">
+                    <a href="tel:{{ req['display_phone'] }}" class="phone-box phone-revealed">
+                      Phone Unlocked: {{ req['display_phone'] }}
+                    </a>
+                    {% if req['my_response_status'] == 'Accepted' %}
+                      <form method="POST" action="{{ url_for('complete_request_response', request_id=req['id']) }}">
+                        <button type="submit" class="btn btn-green btn-sm">Mark Donation Complete</button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </article>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- Matching Open Requests (Phone hidden until accepted!) -->
+        <div class="section-card">
+          <h2>Compatible Nearby Requests <span class="badge badge-critical">{{ matching_requests|length }}</span></h2>
+          {% if matching_requests %}
+            <div class="req-list">
+              {% for req in matching_requests %}
+                <article class="req-item">
+                  <div class="req-card-top">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                      <span class="badge-blood">{{ req['blood_group'] }}</span>
+                      <span class="badge {% if req['urgency'] == 'Critical' %}badge-critical{% elif req['urgency'] == 'High' %}badge-high{% else %}badge-normal{% endif %}">
+                        {{ req['urgency'] }}
+                      </span>
+                      {% if req['is_verified'] %}
+                        <span class="badge badge-verified">Verified</span>
+                      {% endif %}
+                    </div>
+                    <span class="badge badge-normal">{{ req['status'] }}</span>
+                  </div>
+                  <h3 style="margin:0 0 4px; color:var(--navy);">{{ req['hospital'] }}</h3>
+                  <p class="req-meta" style="margin-bottom:6px;">
+                    {{ req['area'] }} &bull; {{ req['units'] }} unit{{ 's' if req['units'] != 1 else '' }} needed
+                  </p>
+                  {% if req['notes'] %}
+                    <p style="margin:0 0 8px; font-size:0.86rem; color:var(--text-muted);">{{ req['notes'] }}</p>
+                  {% endif %}
+                  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:8px;">
+                    <span class="phone-box phone-hidden">
+                      Phone: {{ req['display_phone'] }} (accept to reveal)
+                    </span>
+                    <form method="POST" action="{{ url_for('accept_request', request_id=req['id']) }}">
+                      <button type="submit" class="btn btn-primary btn-sm">Accept Request</button>
+                    </form>
+                  </div>
+                </article>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p style="margin:0; color:var(--text-muted); font-size:0.92rem;">
+              No open requests currently match your {{ user['blood_group'] }} blood group.
+            </p>
+          {% endif %}
+        </div>
+
+        <!-- Donation History Table -->
+        <div class="section-card">
+          <h2>Donation History</h2>
+          {% if donations %}
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Hospital / Blood Bank</th>
+                    <th>Units</th>
+                    <th>Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for d in donations %}
+                    <tr>
+                      <td>{{ d['donation_date'] }}</td>
+                      <td>{{ d['hospital'] }}</td>
+                      <td>{{ d['units'] }}</td>
+                      <td>{{ d['notes'] or '—' }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p style="margin:0; color:var(--text-muted); font-size:0.92rem;">No donations recorded yet. Log your first donation on the right.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Right Column: Compatibility & Log Donation -->
+      <div>
+        <div class="section-card">
+          <h2>Your Red Cell Compatibility</h2>
+          <p style="margin:0; font-size:0.88rem; color:var(--text-muted);">
+            As an <strong>{{ user['blood_group'] }}</strong> donor, you can safely donate red blood cells to:
+          </p>
+          <div class="compat-chips">
+            {% for bg in compatible_recipients %}
+              <span class="compat-chip">{{ bg }}</span>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h2>Log a Donation</h2>
+          <form method="POST" action="{{ url_for('donor_log_donation') }}" class="form-grid">
+            <div class="form-group">
+              <label for="donDate">Donation Date</label>
+              <input id="donDate" name="donation_date" type="date" class="form-control" max="{{ today }}" value="{{ today }}" required>
+            </div>
+            <div class="form-group">
+              <label for="donHospital">Hospital / Blood Bank</label>
+              <input id="donHospital" name="hospital" type="text" class="form-control" placeholder="e.g. Red Cross Blood Bank" required>
+            </div>
+            <div class="form-group">
+              <label for="donUnits">Units Donated</label>
+              <select id="donUnits" name="units" class="form-control">
+                <option value="1">1 unit</option>
+                <option value="2">2 units</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="donNotes">Notes (optional)</label>
+              <input id="donNotes" name="notes" type="text" class="form-control" placeholder="e.g. College blood drive">
+            </div>
+            <button type="submit" class="btn btn-navy btn-block">Save Donation</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

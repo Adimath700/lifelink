@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Volunteer Dashboard – LifeLink{% endblock %}
+
+{% block content %}
+<section class="dashboard-page">
+  <div class="container">
+    <div class="dash-header">
+      <div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:6px;">
+          <span class="badge {% if user['is_available'] %}badge-available{% else %}badge-unavailable{% endif %}">
+            {{ 'Available for Tasks' if user['is_available'] else 'Currently Unavailable' }}
+          </span>
+          {% if user['is_verified'] %}
+            <span class="badge badge-verified">Verified Volunteer</span>
+          {% endif %}
+        </div>
+        <h1 class="dash-title">Welcome, {{ user['full_name'] }}</h1>
+        <p class="dash-sub">{{ user['area'] }} &bull; {{ user['email'] }}</p>
+      </div>
+      <div class="dash-actions">
+        <form method="POST" action="{{ url_for('volunteer_toggle_availability') }}">
+          <button type="submit" class="btn {% if user['is_available'] %}btn-outline{% else %}btn-green{% endif %}">
+            {{ 'Set Unavailable' if user['is_available'] else 'Set Available' }}
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Active Skills</div>
+        <div class="kpi-val">{{ current_skills|length }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Open Tasks</div>
+        <div class="kpi-val red">{{ available_tasks|length }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">My Active Tasks</div>
+        <div class="kpi-val">{{ my_active_tasks|length }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Completed</div>
+        <div class="kpi-val green">{{ completed_tasks|length }}</div>
+      </div>
+    </div>
+
+    <div class="dash-grid dash-grid-sidebar">
+      <div>
+        <!-- Accepted Active Tasks -->
+        <div class="section-card">
+          <h2>My Active Tasks <span class="badge badge-accepted">{{ my_active_tasks|length }}</span></h2>
+          {% if my_active_tasks %}
+            <div class="req-list">
+              {% for req in my_active_tasks %}
+                <article class="req-item accepted">
+                  <div class="req-card-top">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                      <span class="badge-blood">{{ req['blood_group'] }}</span>
+                      <span class="badge {% if req['urgency'] == 'Critical' %}badge-critical{% elif req['urgency'] == 'High' %}badge-high{% else %}badge-normal{% endif %}">
+                        {{ req['urgency'] }}
+                      </span>
+                    </div>
+                    <span class="badge badge-accepted">Accepted</span>
+                  </div>
+                  <h3 style="margin:0 0 4px; color:var(--navy);">{{ req['hospital'] }}</h3>
+                  <p class="req-meta" style="margin-bottom:6px;">{{ req['area'] }} &bull; {{ req['units'] }} unit{{ 's' if req['units'] != 1 else '' }}</p>
+                  {% if req['notes'] %}
+                    <p style="margin:0 0 8px; font-size:0.86rem;">{{ req['notes'] }}</p>
+                  {% endif %}
+                  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:8px;">
+                    <a href="tel:{{ req['display_phone'] }}" class="phone-box phone-revealed">
+                      Phone Unlocked: {{ req['display_phone'] }}
+                    </a>
+                    <form method="POST" action="{{ url_for('complete_request_response', request_id=req['id']) }}">
+                      <button type="submit" class="btn btn-green btn-sm">Mark Complete</button>
+                    </form>
+                  </div>
+                </article>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p style="margin:0; color:var(--text-muted); font-size:0.92rem;">No active tasks yet. Accept an emergency task below to help coordinate.</p>
+          {% endif %}
+        </div>
+
+        <!-- Available Emergency Tasks -->
+        <div class="section-card">
+          <h2>Emergency Tasks Needing Help <span class="badge badge-critical">{{ available_tasks|length }}</span></h2>
+          {% if available_tasks %}
+            <div class="req-list">
+              {% for req in available_tasks %}
+                <article class="req-item">
+                  <div class="req-card-top">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                      <span class="badge-blood">{{ req['blood_group'] }}</span>
+                      <span class="badge {% if req['urgency'] == 'Critical' %}badge-critical{% elif req['urgency'] == 'High' %}badge-high{% else %}badge-normal{% endif %}">
+                        {{ req['urgency'] }}
+                      </span>
+                    </div>
+                    <span class="badge badge-normal">{{ req['status'] }}</span>
+                  </div>
+                  <h3 style="margin:0 0 4px; color:var(--navy);">{{ req['hospital'] }}</h3>
+                  <p class="req-meta" style="margin-bottom:6px;">{{ req['area'] }} &bull; Help with transport, coordination, or first aid</p>
+                  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:8px;">
+                    <span class="phone-box phone-hidden">
+                      Phone: {{ req['display_phone'] }} (accept to reveal)
+                    </span>
+                    <form method="POST" action="{{ url_for('accept_request', request_id=req['id']) }}">
+                      <button type="submit" class="btn btn-primary btn-sm">Accept Task</button>
+                    </form>
+                  </div>
+                </article>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p style="margin:0; color:var(--text-muted); font-size:0.92rem;">No open emergency tasks right now.</p>
+          {% endif %}
+        </div>
+
+        <!-- Completed Tasks History -->
+        {% if completed_tasks %}
+          <div class="section-card">
+            <h2>Completed Tasks</h2>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Hospital</th>
+                    <th>Area</th>
+                    <th>Blood Group</th>
+                    <th>Completed At</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for req in completed_tasks %}
+                    <tr>
+                      <td>{{ req['hospital'] }}</td>
+                      <td>{{ req['area'] }}</td>
+                      <td><strong>{{ req['blood_group'] }}</strong></td>
+                      <td>{{ req['my_completed_at'] or '—' }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Right Sidebar: Skills Editor -->
+      <div class="section-card">
+        <h2>My Volunteer Skills</h2>
+        <p style="margin:0 0 14px; font-size:0.88rem; color:var(--text-muted);">
+          Select the ways you can support emergency responses:
+        </p>
+        <form method="POST" action="{{ url_for('volunteer_update_skills') }}" class="form-grid">
+          <label class="chip-check" style="width:100%;">
+            <input type="checkbox" name="skills" value="first aid" {% if 'first aid' in current_skills %}checked{% endif %}>
+            <span><strong>First Aid</strong> — On-site basic support</span>
+          </label>
+          <label class="chip-check" style="width:100%;">
+            <input type="checkbox" name="skills" value="transport" {% if 'transport' in current_skills %}checked{% endif %}>
+            <span><strong>Transport</strong> — Donor / sample pickup</span>
+          </label>
+          <label class="chip-check" style="width:100%;">
+            <input type="checkbox" name="skills" value="coordination" {% if 'coordination' in current_skills %}checked{% endif %}>
+            <span><strong>Coordination</strong> — Hospital desk &amp; calls</span>
+          </label>
+          <button type="submit" class="btn btn-navy btn-block">Save Skills</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Register' if mode == 'register' else 'Login' }} – LifeLink{% endblock %}
+
+{% block content %}
+<section class="auth-page">
+  <div class="container">
+    <div class="auth-shell">
+      <!-- Left panel (illustration & trust points on desktop, header on mobile) -->
+      <div class="auth-visual">
+        <div>
+          <span class="hero-pill" style="margin-bottom:12px;">Safe &amp; Verified Network</span>
+          <h2>Join Your Community's Lifesaving Network</h2>
+          <p>One account connects you with real-time blood requests, volunteer tasks, and privacy-first coordination.</p>
+
+          <ul class="auth-points">
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="#A5D6A7"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+              Passwords encrypted securely in SQLite
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="#A5D6A7"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+              Phone numbers hidden until request acceptance
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="#A5D6A7"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+              Role-protected dashboards for Donors, Volunteers &amp; Requesters
+            </li>
+          </ul>
+        </div>
+
+        <!-- Simple custom SVG illustration (zero external assets needed) -->
+        <div aria-hidden="true" style="margin-top:8px;">
+          <svg viewBox="0 0 360 160" width="100%" style="max-width:340px;">
+            <rect x="10" y="16" width="340" height="128" rx="18" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.25)"/>
+            <circle cx="95" cy="80" r="40" fill="rgba(198,40,40,0.9)"/>
+            <path d="M95 52C95 52 75 76 75 90a20 20 0 0 0 40 0c0-14-20-38-20-38z" fill="#fff"/>
+            <rect x="155" y="48" width="165" height="16" rx="8" fill="rgba(255,255,255,0.85)"/>
+            <rect x="155" y="76" width="120" height="12" rx="6" fill="rgba(255,255,255,0.45)"/>
+            <rect x="155" y="100" width="90" height="22" rx="11" fill="#2E7D32"/>
+            <text x="200" y="115" text-anchor="middle" fill="#fff" font-family="Poppins, sans-serif" font-size="10" font-weight="600">AVAILABLE</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Right panel: Login / Register Form -->
+      <div class="auth-form-panel">
+        <div class="auth-tabs" role="tablist">
+          <button id="tabLogin" type="button" class="auth-tab {% if mode == 'login' %}active{% endif %}">Login</button>
+          <button id="tabRegister" type="button" class="auth-tab {% if mode == 'register' %}active{% endif %}">Register</button>
+        </div>
+
+        <div id="clientError" class="flash flash-error hidden" style="margin-bottom:14px;"></div>
+
+        <!-- LOGIN FORM -->
+        <form id="loginForm" method="POST" action="{{ url_for('auth', mode='login', next=request.args.get('next', '')) }}" class="{% if mode != 'login' %}hidden{% endif %}">
+          <input type="hidden" name="action" value="login">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="loginEmail">Email Address</label>
+              <input id="loginEmail" name="email" type="email" class="form-control" placeholder="you@example.com" value="{{ form_data.get('email', '') }}" required>
+            </div>
+            <div class="form-group">
+              <label for="loginPassword">Password</label>
+              <div class="password-wrap">
+                <input id="loginPassword" name="password" type="password" class="form-control" placeholder="Enter your password" required>
+                <button type="button" class="pw-toggle" data-target="loginPassword">Show</button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg btn-block">Sign In</button>
+          </div>
+
+          <div class="demo-creds">
+            <strong>Starter Accounts (for local testing):</strong>
+            Donor (O-): <code>aarav@lifelink.org</code> / <code>Donor@123</code><br>
+            Volunteer: <code>ananya@lifelink.org</code> / <code>Vol@123</code><br>
+            Requester: <code>requester@lifelink.org</code> / <code>Req@123</code><br>
+            Admin: <code>admin@lifelink.org</code> / <code>Admin@123</code>
+          </div>
+        </form>
+
+        <!-- REGISTER FORM -->
+        <form id="registerForm" method="POST" action="{{ url_for('auth', mode='register') }}" class="{% if mode != 'register' %}hidden{% endif %}">
+          <input type="hidden" name="action" value="register">
+          {% set chosen_role = form_data.get('role', default_role) %}
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>I want to join as</label>
+              <div class="role-selector">
+                <div class="role-option">
+                  <input type="radio" id="roleDonor" name="role" value="donor" {% if chosen_role == 'donor' %}checked{% endif %}>
+                  <label for="roleDonor">Donor</label>
+                </div>
+                <div class="role-option">
+                  <input type="radio" id="roleVolunteer" name="role" value="volunteer" {% if chosen_role == 'volunteer' %}checked{% endif %}>
+                  <label for="roleVolunteer">Volunteer</label>
+                </div>
+                <div class="role-option">
+                  <input type="radio" id="roleRequester" name="role" value="requester" {% if chosen_role == 'requester' %}checked{% endif %}>
+                  <label for="roleRequester">Requester</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label for="regName">Full Name</label>
+                <input id="regName" name="full_name" type="text" class="form-control" placeholder="e.g. Riya Patel" value="{{ form_data.get('full_name', '') }}" required>
+              </div>
+              <div class="form-group">
+                <label for="regPhone">Phone Number</label>
+                <input id="regPhone" name="phone" type="tel" class="form-control" placeholder="10-digit mobile number" value="{{ form_data.get('phone', '') }}" required>
+              </div>
+            </div>
+
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label for="regEmail">Email Address</label>
+                <input id="regEmail" name="email" type="email" class="form-control" placeholder="you@example.com" value="{{ form_data.get('email', '') }}" required>
+              </div>
+              <div class="form-group">
+                <label for="regArea">Area / Neighborhood</label>
+                <input id="regArea" name="area" type="text" class="form-control" placeholder="e.g. Koramangala" value="{{ form_data.get('area', '') }}" required>
+              </div>
+            </div>
+
+            <!-- Donor-only eligibility fields -->
+            <div id="donorFields" class="form-grid">
+              <div class="form-grid form-grid-2">
+                <div class="form-group">
+                  <label for="donorBlood">Blood Group</label>
+                  <select id="donorBlood" name="blood_group" class="form-control">
+                    <option value="">Select blood group</option>
+                    {% for bg in blood_groups %}
+                      <option value="{{ bg }}" {% if form_data.get('blood_group') == bg %}selected{% endif %}>{{ bg }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="donorGender">Gender</label>
+                  <select id="donorGender" name="gender" class="form-control">
+                    <option value="">Select gender</option>
+                    <option value="Male" {% if form_data.get('gender') == 'Male' %}selected{% endif %}>Male (90-day interval)</option>
+                    <option value="Female" {% if form_data.get('gender') == 'Female' %}selected{% endif %}>Female (120-day interval)</option>
+                    <option value="Other" {% if form_data.get('gender') == 'Other' %}selected{% endif %}>Other</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-grid form-grid-2">
+                <div class="form-group">
+                  <label for="donorAge">Age (18–65)</label>
+                  <input id="donorAge" name="age" type="number" min="18" max="65" class="form-control" placeholder="e.g. 22" value="{{ form_data.get('age', '') }}">
+                </div>
+                <div class="form-group">
+                  <label for="donorWeight">Weight in kg (≥ 45)</label>
+                  <input id="donorWeight" name="weight_kg" type="number" min="45" step="0.5" class="form-control" placeholder="e.g. 60" value="{{ form_data.get('weight_kg', '') }}">
+                </div>
+              </div>
+
+              <div class="notice-box">
+                <strong>Notice:</strong> Donors must be 18–65 years old and weigh at least 45 kg. <strong>Final eligibility is decided by the blood bank.</strong>
+              </div>
+            </div>
+
+            <!-- Volunteer-only skills -->
+            <div id="volunteerFields" class="form-group hidden">
+              <label>Volunteer Skills (select all that apply)</label>
+              <div class="checkbox-row">
+                <label class="chip-check"><input type="checkbox" name="skills" value="first aid"> First Aid</label>
+                <label class="chip-check"><input type="checkbox" name="skills" value="transport"> Transport</label>
+                <label class="chip-check"><input type="checkbox" name="skills" value="coordination"> Coordination</label>
+              </div>
+            </div>
+
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label for="regPassword">Password</label>
+                <div class="password-wrap">
+                  <input id="regPassword" name="password" type="password" class="form-control" placeholder="Min. 6 characters" minlength="6" required>
+                  <button type="button" class="pw-toggle" data-target="regPassword">Show</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="regConfirmPassword">Confirm Password</label>
+                <div class="password-wrap">
+                  <input id="regConfirmPassword" name="confirm_password" type="password" class="form-control" placeholder="Re-enter password" minlength="6" required>
+                  <button type="button" class="pw-toggle" data-target="regConfirmPassword">Show</button>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-block">Create Account</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+{% endblock %}

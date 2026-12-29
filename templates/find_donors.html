@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Find Compatible Donors – LifeLink{% endblock %}
+
+{% block head %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+
+{% block content %}
+<section class="dashboard-page">
+  <div class="container">
+    <div class="dash-header">
+      <div>
+        <h1 class="dash-title">Find Compatible Blood Donors</h1>
+        <p class="dash-sub">Filtered by exact red blood cell compatibility. Phone numbers stay hidden until a donor accepts your request.</p>
+      </div>
+      <div class="dash-actions">
+        <div class="view-toggle" role="group" aria-label="Toggle List or Map view">
+          <button id="btnListView" type="button" class="view-btn active">List View</button>
+          <button id="btnMapView" type="button" class="view-btn">Map View</button>
+        </div>
+        <a href="{{ url_for('request_blood') }}" class="btn btn-primary">Post Emergency Request</a>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <form method="GET" action="{{ url_for('find_donors') }}" class="filter-bar">
+      <div class="filter-grid">
+        <div class="form-group">
+          <label for="filterBlood">Patient Blood Group Needed</label>
+          <select id="filterBlood" name="blood_group" class="form-control">
+            <option value="">All blood groups</option>
+            {% for bg in blood_groups %}
+              <option value="{{ bg }}" {% if recipient_group == bg %}selected{% endif %}>{{ bg }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="filterArea">Area / Neighborhood</label>
+          <input id="filterArea" name="area" type="text" class="form-control" placeholder="e.g. Koramangala, Indiranagar" value="{{ area_query }}">
+        </div>
+        <label class="chip-check" style="min-height:46px;">
+          <input type="checkbox" name="available_only" value="1" {% if available_only %}checked{% endif %}>
+          Available only
+        </label>
+        <button type="submit" class="btn btn-navy">Search Donors</button>
+      </div>
+
+      {% if recipient_group %}
+        <div style="margin-top:14px; font-size:0.88rem; color:var(--navy);">
+          Showing donors compatible with <strong>{{ recipient_group }}</strong>:
+          <div class="compat-chips">
+            {% for bg in compatible_groups %}
+              <span class="compat-chip">{{ bg }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </form>
+
+    <!-- List View -->
+    <div id="listView">
+      {% if donors %}
+        <div class="donor-grid">
+          {% for d in donors %}
+            <article class="card donor-card">
+              <div class="req-card-top" style="margin-bottom:4px;">
+                <span class="badge-blood">{{ d['blood_group'] }}</span>
+                <span class="badge {% if d['is_available'] %}badge-available{% else %}badge-unavailable{% endif %}">
+                  {{ 'Available' if d['is_available'] else 'Unavailable' }}
+                </span>
+              </div>
+              <h3 style="margin:0; color:var(--navy); font-size:1.08rem;">
+                {{ d['full_name'] }}
+                {% if d['is_verified'] %}
+                  <span class="badge badge-verified" style="margin-left:4px;">Verified</span>
+                {% endif %}
+              </h3>
+              <p class="req-meta" style="margin:0;">Area: {{ d['area'] }}</p>
+              <span class="phone-box phone-hidden">
+                Phone: {{ d['masked_phone'] }} (private)
+              </span>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="card" style="text-align:center; padding:32px;">
+          <p style="margin:0 0 12px; color:var(--text-muted);">No matching donors found for your current filters.</p>
+          <a href="{{ url_for('find_donors') }}" class="btn btn-outline btn-sm">Clear Filters</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Map View (Leaflet + OpenStreetMap) -->
+    <div id="mapView" class="hidden">
+      <div id="donorsMap" class="map-container"></div>
+      <p style="margin:10px 0 0; font-size:0.84rem; color:var(--text-muted);">
+        Powered by Leaflet + OpenStreetMap. Green markers are currently available donors. Click a marker for blood group &amp; area.
+      </p>
+    </div>
+
+    <!-- JSON payload for Leaflet markers -->
+    <script id="donorsMapData" type="application/json">{{ map_points | tojson }}</script>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% endblock %}

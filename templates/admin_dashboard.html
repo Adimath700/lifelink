@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel – LifeLink{% endblock %}
+
+{% block content %}
+<section class="dashboard-page">
+  <div class="container">
+    <div class="dash-header">
+      <div>
+        <span class="badge badge-verified" style="margin-bottom:6px;">Admin Access Verified</span>
+        <h1 class="dash-title">Admin Moderation Panel</h1>
+        <p class="dash-sub">Verify users and emergency requests, remove fake entries, and monitor live community stats.</p>
+      </div>
+      <div class="dash-actions">
+        <a href="{{ url_for('find_donors') }}" class="btn btn-outline">View Donor Map</a>
+        <a href="{{ url_for('request_blood') }}" class="btn btn-primary">+ Post Request</a>
+      </div>
+    </div>
+
+    <!-- KPI Row -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Registered Users</div>
+        <div class="kpi-val">{{ stats.total_users }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Verified Donors</div>
+        <div class="kpi-val green">{{ stats.verified_donors }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Active Requests</div>
+        <div class="kpi-val red">{{ stats.active_requests }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Contact Messages</div>
+        <div class="kpi-val">{{ stats.messages }}</div>
+      </div>
+    </div>
+
+    <!-- Simple Charts -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h3>Donors by Blood Group</h3>
+        <div class="chart-box">
+          <canvas id="chartBloodGroups"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Requests by Status</h3>
+        <div class="chart-box">
+          <canvas id="chartStatus"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Requests by Urgency</h3>
+        <div class="chart-box">
+          <canvas id="chartUrgency"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Users Verification & Moderation -->
+    <div class="section-card">
+      <h2>Users ({{ users|length }})</h2>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Name &amp; Email</th>
+              <th>Role</th>
+              <th>Blood / Skills</th>
+              <th>Area</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+              <tr>
+                <td>
+                  <strong>{{ u['full_name'] }}</strong><br>
+                  <span style="font-size:0.78rem; color:var(--text-muted);">{{ u['email'] }}</span>
+                </td>
+                <td><span class="badge badge-normal">{{ u['role']|title }}</span></td>
+                <td>
+                  {% if u['blood_group'] %}
+                    <strong style="color:var(--red);">{{ u['blood_group'] }}</strong>
+                  {% elif u['skills'] %}
+                    <span style="font-size:0.82rem;">{{ u['skills'] }}</span>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td>{{ u['area'] }}</td>
+                <td>
+                  {% if u['is_verified'] %}
+                    <span class="badge badge-verified">Verified</span>
+                  {% else %}
+                    <span class="badge badge-high">Unverified</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="action-cell">
+                    <form method="POST" action="{{ url_for('admin_toggle_verify_user', user_id=u['id']) }}">
+                      <button type="submit" class="btn btn-sm {% if u['is_verified'] %}btn-outline{% else %}btn-green{% endif %}">
+                        {{ 'Unverify' if u['is_verified'] else 'Verify' }}
+                      </button>
+                    </form>
+                    <form method="POST" action="{{ url_for('admin_delete_user', user_id=u['id']) }}" onsubmit="return confirm('Remove user {{ u['full_name'] }}?');">
+                      <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Emergency Requests Moderation -->
+    <div class="section-card">
+      <h2>Emergency Requests ({{ requests_list|length }})</h2>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Blood / Units</th>
+              <th>Hospital &amp; Area</th>
+              <th>Urgency</th>
+              <th>Status</th>
+              <th>Verification</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in requests_list %}
+              <tr>
+                <td>
+                  <span class="badge-blood" style="font-size:0.82rem; padding:3px 9px;">{{ r['blood_group'] }}</span>
+                  <div style="font-size:0.78rem; color:var(--text-muted); margin-top:3px;">{{ r['units'] }} unit{{ 's' if r['units'] != 1 else '' }}</div>
+                </td>
+                <td>
+                  <strong>{{ r['hospital'] }}</strong><br>
+                  <span style="font-size:0.78rem; color:var(--text-muted);">{{ r['area'] }} &bull; By {{ r['requester_name'] }}</span>
+                </td>
+                <td>
+                  <span class="badge {% if r['urgency'] == 'Critical' %}badge-critical{% elif r['urgency'] == 'High' %}badge-high{% else %}badge-normal{% endif %}">
+                    {{ r['urgency'] }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge {% if r['status'] == 'Completed' %}badge-completed{% elif r['status'] == 'Accepted' %}badge-accepted{% else %}badge-normal{% endif %}">
+                    {{ r['status'] }}
+                  </span>
+                </td>
+                <td>
+                  {% if r['is_verified'] %}
+                    <span class="badge badge-verified">Verified</span>
+                  {% else %}
+                    <span class="badge badge-high">Pending</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="action-cell">
+                    <form method="POST" action="{{ url_for('admin_toggle_verify_request', request_id=r['id']) }}">
+                      <button type="submit" class="btn btn-sm {% if r['is_verified'] %}btn-outline{% else %}btn-green{% endif %}">
+                        {{ 'Unverify' if r['is_verified'] else 'Verify' }}
+                      </button>
+                    </form>
+                    <form method="POST" action="{{ url_for('admin_delete_request', request_id=r['id']) }}" onsubmit="return confirm('Remove this request permanently?');">
+                      <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Contact Messages Inbox -->
+    <div class="section-card">
+      <h2>Contact Messages ({{ messages|length }})</h2>
+      {% if messages %}
+        <div class="req-list">
+          {% for m in messages %}
+            <div class="req-item" style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px;">
+              <div>
+                <strong style="color:var(--navy);">{{ m['subject'] }}</strong>
+                <div style="font-size:0.8rem; color:var(--text-muted);">
+                  From {{ m['name'] }} ({{ m['email'] }}) &bull; {{ m['created_at'] }}
+                </div>
+                <p style="margin:6px 0 0; font-size:0.9rem;">{{ m['message'] }}</p>
+              </div>
+              <form method="POST" action="{{ url_for('admin_delete_message', message_id=m['id']) }}">
+                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+              </form>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">No contact messages yet.</p>
+      {% endif %}
+    </div>
+
+    <script id="adminChartData" type="application/json">{{ chart_data | tojson }}</script>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const dataEl = document.getElementById("adminChartData");
+      if (!dataEl || typeof Chart === "undefined") return;
+      const chartData = JSON.parse(dataEl.textContent || "{}");
+
+      new Chart(document.getElementById("chartBloodGroups"), {
+        type: "bar",
+        data: {
+          labels: chartData.blood_labels,
+          datasets: [{
+            label: "Donors",
+            data: chartData.blood_values,
+            backgroundColor: "#C62828",
+            borderRadius: 6,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
+        },
+      });
+
+      new Chart(document.getElementById("chartStatus"), {
+        type: "doughnut",
+        data: {
+          labels: chartData.status_labels,
+          datasets: [{
+            data: chartData.status_values,
+            backgroundColor: ["#C62828", "#1A237E", "#2E7D32"],
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom" } },
+        },
+      });
+
+      new Chart(document.getElementById("chartUrgency"), {
+        type: "bar",
+        data: {
+          labels: chartData.urgency_labels,
+          datasets: [{
+            label: "Requests",
+            data: chartData.urgency_values,
+            backgroundColor: ["#C62828", "#E65100", "#1A237E"],
+            borderRadius: 6,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
+        },
+      });
+    });
+  </script>
+{% endblock %}

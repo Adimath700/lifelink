@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}About &amp; Contact – LifeLink{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <h2>About LifeLink</h2>
+      <p>A college community project built to bridge urgent blood needs with willing local donors and emergency volunteers.</p>
+    </div>
+
+    <div class="about-grid">
+      <div style="display:flex; flex-direction:column; gap:20px;">
+        <article class="card">
+          <h3 style="margin:0 0 10px; color:var(--navy);">Our Mission</h3>
+          <p style="margin:0 0 12px; color:var(--text-muted);">
+            During medical emergencies, families often waste crucial hours posting on social media. LifeLink keeps a live, structured directory of blood donors and volunteers so requests reach the right people immediately.
+          </p>
+          <p style="margin:0; font-size:0.9rem; color:var(--navy); font-weight:500;">
+            Emergency Helplines: <a href="tel:112" style="color:var(--red); font-weight:700;">112</a> (National Emergency) &bull;
+            <a href="tel:108" style="color:var(--red); font-weight:700;">108</a> (Ambulance)
+          </p>
+        </article>
+
+        <article class="card">
+          <h3 style="margin:0 0 10px; color:var(--navy);">Red Blood Cell Compatibility Chart</h3>
+          <div class="compat-table-wrap">
+            <table class="compat-table">
+              <thead>
+                <tr>
+                  <th>Patient Needs</th>
+                  <th>Compatible Donors</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>O-</strong></td><td>O- only</td></tr>
+                <tr><td><strong>O+</strong></td><td>O-, O+</td></tr>
+                <tr><td><strong>A-</strong></td><td>O-, A-</td></tr>
+                <tr><td><strong>A+</strong></td><td>O-, O+, A-, A+</td></tr>
+                <tr><td><strong>B-</strong></td><td>O-, B-</td></tr>
+                <tr><td><strong>B+</strong></td><td>O-, O+, B-, B+</td></tr>
+                <tr><td><strong>AB-</strong></td><td>O-, A-, B-, AB-</td></tr>
+                <tr><td><strong>AB+</strong></td><td>All blood groups (Universal Recipient)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="notice-box" style="margin-top:14px;">
+            Final eligibility and cross-matching are always decided by the hospital or blood bank.
+          </div>
+        </article>
+      </div>
+
+      <!-- Real Contact form stored in SQLite -->
+      <article class="card">
+        <h3 style="margin:0 0 6px; color:var(--navy);">Contact the LifeLink Team</h3>
+        <p style="margin:0 0 18px; color:var(--text-muted); font-size:0.9rem;">
+          Questions, hospital partnerships, or reporting an issue? Send us a message.
+        </p>
+        <form method="POST" action="{{ url_for('about') }}" class="form-grid">
+          <div class="form-group">
+            <label for="cName">Your Name</label>
+            <input id="cName" name="name" type="text" class="form-control" placeholder="Full name" required>
+          </div>
+          <div class="form-group">
+            <label for="cEmail">Email Address</label>
+            <input id="cEmail" name="email" type="email" class="form-control" placeholder="you@example.com" required>
+          </div>
+          <div class="form-group">
+            <label for="cSubject">Subject</label>
+            <input id="cSubject" name="subject" type="text" class="form-control" placeholder="How can we help?" required>
+          </div>
+          <div class="form-group">
+            <label for="cMessage">Message</label>
+            <textarea id="cMessage" name="message" class="form-control" placeholder="Write your message here..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block">Send Message</button>
+        </form>
+      </article>
+    </div>
+  </div>
+</section>
+{% endblock %}
